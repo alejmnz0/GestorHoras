@@ -33,6 +33,7 @@ import {
   validateUserName,
 } from '../shared/rules';
 import type {
+  CodeTotal,
   AbsenceInput,
   AbsenceResult,
   ProjectKind,
@@ -145,7 +146,7 @@ export class Repo {
     const active = input.active === undefined ? true : !!input.active;
     const kind = validateKind(input.kind);
     return this.store.transaction(() => {
-      this.assertCodeFree(code, null);
+      this.assertNotIdentical(code, name, null);
       this.assertKindFree(kind, null);
       const t = this.ts();
       this.store.run(
@@ -162,7 +163,7 @@ export class Repo {
     return this.store.transaction(() => {
       const current = this.getProject(id);
       if (!current) throw new ValidationError('El proyecto no existe.');
-      this.assertCodeFree(code, id);
+      this.assertNotIdentical(code, name, id);
       const active = input.active === undefined ? current.active : !!input.active;
       const kind = input.kind === undefined ? current.kind : validateKind(input.kind);
       if (kind !== current.kind) {
@@ -231,12 +232,29 @@ export class Repo {
     return r ? this.getProject(Number(r.id)) : undefined;
   }
 
-  private assertCodeFree(code: string, exceptId: number | null) {
-    const r = this.store.get<Row>('SELECT id, name FROM projects WHERE code = ? COLLATE NOCASE AND id IS NOT ?', [
-      code,
-      exceptId,
-    ]);
-    if (r) throw new ValidationError(`El código "${code}" ya está en uso por el proyecto "${r.name}".`);
+  /**
+   * Varios proyectos pueden compartir código (la interfaz avisa), pero no código Y nombre:
+   * serían imposibles de distinguir al imputar y en el histórico.
+   */
+  private assertNotIdentical(code: string, name: string, exceptId: number | null) {
+    const r = this.store.get<Row>(
+      'SELECT id FROM projects WHERE code = ? COLLATE NOCASE AND name = ? COLLATE NOCASE AND id IS NOT ?',
+      [code, name, exceptId],
+    );
+    if (r) {
+      throw new ValidationError(
+        `Ya existe un proyecto "${name}" con el código "${code}". Usa otro nombre para poder distinguirlos.`,
+      );
+    }
+  }
+
+  /** Proyectos que ya usan un código (para avisar antes de repetirlo). */
+  projectsWithCode(code: string, exceptId: number | null = null): Project[] {
+    const c = typeof code === 'string' ? code.trim() : '';
+    if (!c) return [];
+    return this.listProjects({ includeInactive: true }).filter(
+      (p) => p.id !== exceptId && p.code.localeCompare(c, undefined, { sensitivity: 'accent' }) === 0,
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -738,7 +756,7 @@ export class Repo {
     const order = sortMap[filter.sortBy ?? 'date'] ?? sortMap.date;
     const rows = this.queryEntries(where.length ? 'WHERE ' + where.join(' AND ') : '', params, order);
     const totalMinutes = rows.reduce((s, r) => s + r.minutes, 0);
-    return { rows, totalMinutes };
+    return { rows, totalMinutes, byCode: totalsByCode(rows) };
   }
 
   private queryEntries(where: string, params: (string | number | null)[], order: string): TimeEntry[] {
@@ -1067,6 +1085,28 @@ export class Repo {
     });
     return this.updateSettings({ currentUserId: keep });
   }
+}
+
+/** Suma por código (sin distinguir mayúsculas) con desglose por proyecto. */
+export function totalsByCode(rows: TimeEntry[]): CodeTotal[] {
+  const map = new Map<string, CodeTotal>();
+  for (const r of rows) {
+    const key = r.projectCode.toLocaleUpperCase('es-ES');
+    const c = map.get(key) ?? { code: r.projectCode, minutes: 0, entries: 0, projects: [] };
+    c.minutes += r.minutes;
+    c.entries++;
+    let p = c.projects.find((x) => x.projectId === r.projectId);
+    if (!p) {
+      p = { projectId: r.projectId, name: r.projectName, active: r.projectActive, kind: r.projectKind, minutes: 0, entries: 0 };
+      c.projects.push(p);
+    }
+    p.minutes += r.minutes;
+    p.entries++;
+    map.set(key, c);
+  }
+  const list = [...map.values()];
+  for (const c of list) c.projects.sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name, 'es'));
+  return list.sort((a, b) => b.minutes - a.minutes || a.code.localeCompare(b.code, 'es'));
 }
 
 function validateKind(k: unknown): ProjectKind {

@@ -633,6 +633,7 @@ function registerIpc() {
   handle('projects:update', (id: number, input: ProjectInput) => repo.updateProject(id, input), true);
   handle('projects:setActive', (id: number, active: boolean) => repo.setProjectActive(id, !!active), true);
   handle('projects:remove', (id: number) => repo.deleteProject(id), true);
+  handle('projects:withCode', (code: string, exceptId: number | null) => repo.projectsWithCode(code, exceptId));
 
   // Imputaciones
   handle('entries:day', (userId: number, date: string) => repo.day(userId, date));
@@ -647,7 +648,7 @@ function registerIpc() {
   handle('entries:registerAbsence', (input: AbsenceInput) => repo.registerAbsence(input), true);
   handle('entries:exportHistory', async (filter: HistoryFilter, format: 'xlsx' | 'csv') => {
     if (format !== 'xlsx' && format !== 'csv') throw new ValidationError('Formato no válido.');
-    const { rows, totalMinutes } = repo.history(filter ?? {});
+    const { rows, totalMinutes, byCode } = repo.history(filter ?? {});
     if (rows.length === 0) throw new ValidationError('No hay registros que exportar con los filtros actuales.');
     const opts = {
       title: 'Exportar histórico',
@@ -658,7 +659,7 @@ function registerIpc() {
     const parent = parentWindow();
     const res = parent ? await dialog.showSaveDialog(parent, opts) : await dialog.showSaveDialog(opts);
     if (res.canceled || !res.filePath) return null;
-    if (format === 'xlsx') fs.writeFileSync(res.filePath, toXlsx(rows, totalMinutes));
+    if (format === 'xlsx') fs.writeFileSync(res.filePath, toXlsx(rows, totalMinutes, byCode));
     else fs.writeFileSync(res.filePath, toCsv(rows), 'utf8');
     log.info(`Histórico exportado a ${res.filePath}`);
     return res.filePath;

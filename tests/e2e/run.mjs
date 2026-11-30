@@ -98,8 +98,9 @@ await step('Gestión de proyectos: crear, código duplicado, desactivar', async 
   await main.getByRole('button', { name: 'Nuevo proyecto' }).click();
   await main.getByPlaceholder('p. ej. PRJ-2026-014').fill('ays-001');
   await main.getByPlaceholder('p. ej. Portal de clientes').fill('Duplicado');
-  await main.getByRole('button', { name: 'Crear proyecto' }).click();
-  await main.getByText('ya está en uso').waitFor();
+  // Código repetido: avisa pero deja crearlo (aquí se cancela; se crea en el paso de «Horas por código»).
+  await main.getByText('Ya existe un proyecto con el código').waitFor();
+  await main.getByRole('button', { name: 'Crear igualmente' }).waitFor();
   await main.getByRole('button', { name: 'Cancelar' }).click();
   const row = main.getByRole('row', { name: /Proyecto antiguo/ });
   await row.getByRole('button', { name: 'Desactivar' }).click();
@@ -525,6 +526,39 @@ await step('Apariencia: paleta, fondo de pantalla, cristal y color libre', async
   await main.getByRole('button', { name: 'Imputar horas', exact: true }).click();
   await main.waitForTimeout(300);
   await main.screenshot({ path: path.join(shots, '17-fondo-imputar.png') });
+});
+
+await step('Código repetido: se crea con aviso y el histórico suma por código', async () => {
+  await main.getByRole('button', { name: 'Proyectos' }).click();
+  await main.getByRole('button', { name: 'Nuevo proyecto' }).click();
+  await main.getByPlaceholder('p. ej. PRJ-2026-014').fill('AYS-001');
+  await main.getByPlaceholder('p. ej. Portal de clientes').fill('Portal de proveedores');
+  await main.getByText('Ya existe un proyecto con el código').waitFor();
+  await main.getByRole('button', { name: 'Crear igualmente' }).click();
+  await main.getByRole('cell', { name: 'Portal de proveedores', exact: true }).waitFor();
+  const { uid, proj } = await main.evaluate(async () => {
+    const s = await window.api.settings.get();
+    const list = await window.api.projects.list();
+    return { uid: s.currentUserId, proj: list.find((p) => p.name === 'Portal de proveedores').id };
+  });
+  await main.evaluate(
+    ([u, p]) => window.api.entries.create({ userId: u, projectId: p, date: '2027-02-02', minutes: 90, workType: 'desarrollo' }),
+    [uid, proj],
+  );
+  await main.getByRole('button', { name: 'Histórico' }).click();
+  await main.getByRole('tab', { name: 'Registros' }).click();
+  await main.getByRole('button', { name: 'Limpiar filtros' }).click({ timeout: 1500 }).catch(() => {});
+  const card = main.getByRole('table', { name: 'Horas por código' });
+  await card.waitFor();
+  const row = card.locator('tr[data-code-row="AYS-001"]');
+  await row.getByText('2 proyectos').waitFor();
+  await card.getByText('Portal de proveedores').waitFor();
+  await card.getByText('Portal de clientes').waitFor();
+  const h = await main.evaluate(() => window.api.entries.history({}));
+  const ays = h.byCode.find((c) => c.code.toUpperCase() === 'AYS-001');
+  assert.equal(ays.projects.length, 2);
+  assert.equal(ays.minutes, ays.projects.reduce((s, p) => s + p.minutes, 0));
+  await main.screenshot({ path: path.join(shots, '18-horas-por-codigo.png') });
 });
 
 await step('Modo noche y color de acento', async () => {

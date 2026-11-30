@@ -146,10 +146,37 @@ describe('Edición y eliminación', () => {
 });
 
 describe('Proyectos', () => {
-  it('impide códigos duplicados (sin distinguir mayúsculas)', () => {
-    expect(() => repo.createProject({ code: 'p-001', name: 'Otro' })).toThrow(/ya está en uso/);
+  it('permite códigos repetidos, pero no el mismo código y nombre', () => {
+    const dup = repo.createProject({ code: 'p-001', name: 'Portal proveedores' });
+    expect(dup.code).toBe('p-001');
+    expect(repo.projectsWithCode('P-001', dup.id).map((p) => p.name)).toEqual(['Portal clientes']);
+    expect(repo.projectsWithCode('P-001').map((p) => p.name).sort()).toEqual(['Portal clientes', 'Portal proveedores']);
+    expect(repo.projectsWithCode('X-999')).toEqual([]);
+    expect(() => repo.createProject({ code: 'P-001', name: 'portal clientes' })).toThrow(/Usa otro nombre/);
     const b = repo.createProject({ code: 'P-002', name: 'Otro' });
-    expect(() => repo.updateProject(b.id, { code: 'P-001', name: 'Otro' })).toThrow(/ya está en uso/);
+    expect(repo.updateProject(b.id, { code: 'P-001', name: 'Otro' }).code).toBe('P-001');
+    expect(() => repo.updateProject(b.id, { code: 'P-001', name: 'Portal clientes' })).toThrow(/Usa otro nombre/);
+  });
+
+  it('el histórico suma por código con desglose por proyecto', () => {
+    const prov = repo.createProject({ code: 'P-001', name: 'Portal proveedores' }).id;
+    const other = repo.createProject({ code: 'B-1', name: 'Backoffice' }).id;
+    repo.createEntry(entry({ minutes: 120 }));
+    repo.createEntry(entry({ projectId: prov, minutes: 60 }));
+    repo.createEntry(entry({ projectId: prov, minutes: 30, description: 'otra' }));
+    repo.createEntry(entry({ projectId: other, minutes: 45 }));
+    const { byCode, totalMinutes } = repo.history({});
+    expect(totalMinutes).toBe(255);
+    expect(byCode.map((c) => [c.code, c.minutes, c.entries])).toEqual([
+      ['P-001', 210, 3],
+      ['B-1', 45, 1],
+    ]);
+    expect(byCode[0].projects.map((p) => [p.name, p.minutes, p.entries])).toEqual([
+      ['Portal clientes', 120, 1],
+      ['Portal proveedores', 90, 2],
+    ]);
+    // Con filtro por proyecto solo aparece ese proyecto dentro del código.
+    expect(repo.history({ projectId: prov }).byCode[0].projects.map((p) => p.name)).toEqual(['Portal proveedores']);
   });
 
   it('los inactivos no aparecen para nuevas imputaciones y no se pueden usar', () => {

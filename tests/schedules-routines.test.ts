@@ -257,12 +257,38 @@ describe('Rutinas', () => {
   });
 });
 
+describe('Migración v5', () => {
+  it('quita la unicidad del código conservando proyectos e imputaciones', async () => {
+    const SQL = await (await import('../electron/db')).loadSqlJs();
+    const old = new SQL.Database();
+    for (let v = 0; v < 4; v++) old.exec(MIGRATIONS[v]);
+    old.exec('PRAGMA user_version = 4');
+    const t = '2026-11-01T00:00:00.000Z';
+    old.exec(`INSERT INTO users (name, created_at, updated_at) VALUES ('Ana', '${t}', '${t}')`);
+    old.exec(`INSERT INTO projects (code, name, created_at, updated_at) VALUES ('A-1', 'Uno', '${t}', '${t}')`);
+    old.exec(`INSERT INTO time_entries (user_id, project_id, date, minutes, work_type, created_at, updated_at)
+              VALUES (1, 1, '2026-11-02', 60, 'desarrollo', '${t}', '${t}')`);
+    expect(() => old.exec(`INSERT INTO projects (code, name, created_at, updated_at) VALUES ('a-1', 'Dos', '${t}', '${t}')`)).toThrow();
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gh-')), 'v4.sqlite');
+    fs.writeFileSync(file, old.export());
+    const s2 = await Store.open(file);
+    const r2 = new Repo(s2);
+    expect(r2.createProject({ code: 'A-1', name: 'Dos' }).code).toBe('A-1');
+    expect(r2.history({}).rows[0].projectName).toBe('Uno');
+    expect(r2.listProjects().length).toBe(2);
+    s2.close();
+  });
+});
+
 describe('Migración', () => {
   it('añade las tablas de rutinas a una base de datos de la versión anterior', async () => {
     const SQL = await (await import('../electron/db')).loadSqlJs();
     const old = new SQL.Database();
-    for (let v = 0; v < MIGRATIONS.length - 1; v++) old.exec(MIGRATIONS[v]);
-    old.exec(`PRAGMA user_version = ${MIGRATIONS.length - 1}`);
+    for (let v = 0; v < 3; v++) old.exec(MIGRATIONS[v]);
+    old.exec('PRAGMA user_version = 3');
     const fs = await import('node:fs');
     const os = await import('node:os');
     const path = await import('node:path');

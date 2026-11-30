@@ -44,6 +44,8 @@ export interface Api {
     update(id: number, input: ProjectInput): Promise<Project>;
     setActive(id: number, active: boolean): Promise<Project>;
     remove(id: number): Promise<void>;
+    /** Otros proyectos que ya usan ese código (para avisar al repetirlo). */
+    withCode(code: string, exceptId?: number | null): Promise<Project[]>;
   };
   entries: {
     day(userId: number, date: string): Promise<DayData>;

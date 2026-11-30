@@ -3,7 +3,7 @@
  */
 import * as XLSX from 'xlsx';
 import { formatDate, formatHours, workTypeLabel } from '../shared/rules';
-import type { TimeEntry } from '../shared/types';
+import type { CodeTotal, TimeEntry } from '../shared/types';
 
 const HEADERS = ['Fecha', 'Usuario', 'Proyecto', 'Código proyecto', 'Tipo', 'Horas', 'Descripción'];
 
@@ -40,7 +40,7 @@ export function excelSerial(iso: string): number {
   return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000;
 }
 
-export function toXlsx(rows: TimeEntry[], totalMinutes: number): Uint8Array {
+export function toXlsx(rows: TimeEntry[], totalMinutes: number, byCode: CodeTotal[] = []): Uint8Array {
   const aoa: (string | number)[][] = [HEADERS];
   for (const r of rows) {
     aoa.push([
@@ -72,5 +72,32 @@ export function toXlsx(rows: TimeEntry[], totalMinutes: number): Uint8Array {
   ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(rows.length, 1), c: 6 } }) };
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Imputaciones');
+  if (byCode.length) XLSX.utils.book_append_sheet(wb, codeSheet(byCode, totalMinutes), 'Por código');
   return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Uint8Array;
+}
+
+/** Hoja resumen: horas por código y, debajo de cada código, el desglose por proyecto. */
+function codeSheet(byCode: CodeTotal[], totalMinutes: number): XLSX.WorkSheet {
+  const aoa: (string | number)[][] = [['Código', 'Proyecto', 'Horas', 'Registros']];
+  const hourRows: number[] = [];
+  for (const c of byCode) {
+    hourRows.push(aoa.length);
+    aoa.push([c.code, c.projects.length > 1 ? `(${c.projects.length} proyectos)` : c.projects[0].name, c.minutes / 60, c.entries]);
+    if (c.projects.length > 1) {
+      for (const p of c.projects) {
+        hourRows.push(aoa.length);
+        aoa.push(['', `   ${p.name}`, p.minutes / 60, p.entries]);
+      }
+    }
+  }
+  aoa.push([]);
+  hourRows.push(aoa.length);
+  aoa.push(['TOTAL', '', totalMinutes / 60, byCode.reduce((s, c) => s + c.entries, 0)]);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  for (const r of hourRows) {
+    const cell = ws[XLSX.utils.encode_cell({ r, c: 2 })];
+    if (cell) cell.z = '0.00';
+  }
+  ws['!cols'] = [{ wch: 18 }, { wch: 40 }, { wch: 10 }, { wch: 10 }];
+  return ws;
 }

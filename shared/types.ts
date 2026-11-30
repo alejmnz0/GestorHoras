@@ -168,9 +168,19 @@ export interface HistoryFilter {
   sortDir?: 'asc' | 'desc';
 }
 
+/** Horas de un código de proyecto, con el desglose por cada proyecto (nombre) que lo usa. */
+export interface CodeTotal {
+  code: string;
+  minutes: number;
+  entries: number;
+  projects: { projectId: number; name: string; active: boolean; kind: ProjectKind; minutes: number; entries: number }[];
+}
+
 export interface HistoryResult {
   rows: TimeEntry[];
   totalMinutes: number;
+  /** Totales por código (varios proyectos pueden compartir código), de más a menos horas. */
+  byCode: CodeTotal[];
 }
 
 export interface DaySummary {

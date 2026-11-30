@@ -35,6 +35,7 @@ const api: Api = {
     update: (id, input) => call('projects:update', id, input),
     setActive: (id, active) => call('projects:setActive', id, active),
     remove: (id) => call('projects:remove', id),
+    withCode: (code, exceptId) => call('projects:withCode', code, exceptId ?? null),
   },
   entries: {
     day: (userId, date) => call('entries:day', userId, date),

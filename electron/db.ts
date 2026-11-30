@@ -137,6 +137,25 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (routine_id, date)
   );
   `,
+  // v5: el código de proyecto deja de ser único (en algunas empresas varios proyectos comparten
+  //     código). Se reconstruye projects sin la restricción UNIQUE, conservando ids y datos.
+  `
+  CREATE TABLE projects_v5 (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    code        TEXT    NOT NULL COLLATE NOCASE CHECK (length(trim(code)) > 0),
+    name        TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+    active      INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL,
+    kind        TEXT    NOT NULL DEFAULT 'normal' CHECK (kind IN ('normal', 'shared', 'vacation', 'sick_leave'))
+  );
+  INSERT INTO projects_v5 (id, code, name, active, created_at, updated_at, kind)
+    SELECT id, code, name, active, created_at, updated_at, kind FROM projects;
+  DROP TABLE projects;
+  ALTER TABLE projects_v5 RENAME TO projects;
+  CREATE UNIQUE INDEX idx_projects_special_kind ON projects(kind) WHERE kind <> 'normal';
+  CREATE INDEX idx_projects_code ON projects(code);
+  `,
 ];
 
 export const REQUIRED_TABLES = ['users', 'projects', 'time_entries', 'settings'];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { excelSerial, toCsv, toXlsx } from '../electron/exporter';
+import { totalsByCode } from '../electron/repo';
 import {
   addDays,
   formatDate,
@@ -65,7 +66,12 @@ describe('Exportación', () => {
   });
 
   it('genera un XLSX legible con fechas y horas numéricas', () => {
-    const buf = toXlsx(rows, 135);
+    const buf = toXlsx(rows, 135, totalsByCode(rows));
+    const book = XLSX.read(buf);
+    expect(book.SheetNames).toEqual(['Imputaciones', 'Por código']);
+    const summary = XLSX.utils.sheet_to_json<unknown[]>(book.Sheets['Por código'], { header: 1 });
+    expect(summary[0]).toEqual(['Código', 'Proyecto', 'Horas', 'Registros']);
+    expect(summary.at(-1)?.[0]).toBe('TOTAL');
     const wb = XLSX.read(buf, { type: 'buffer', cellNF: true });
     const ws = wb.Sheets['Imputaciones'];
     expect(ws['A1'].v).toBe('Fecha');

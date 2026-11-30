@@ -40,6 +40,7 @@ import type {
   WorkType,
 } from '../../shared/types';
 import { StatsView } from '../components/StatsView';
+import { CodeTotalsCard } from '../components/CodeTotalsCard';
 import { EditEntryModal } from '../components/EditEntryModal';
 import { useToast } from '../components/Toast';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, IconButton, PageHeader, cx, inputClass, workTypeTone } from '../components/ui';
@@ -90,7 +91,7 @@ export function HistoricoPage({
   const toast = useToast();
   const [filter, setFilter] = useState<HistoryFilter>(EMPTY_FILTER);
   const [search, setSearch] = useState('');
-  const [result, setResult] = useState<HistoryResult>({ rows: [], totalMinutes: 0 });
+  const [result, setResult] = useState<HistoryResult>({ rows: [], totalMinutes: 0, byCode: [] });
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<Project[]>([]);
   const [page, setPage] = useState(0);
@@ -367,6 +368,8 @@ export function HistoricoPage({
           onDistributionChange={setDistribution}
         />
       ) : (
+      <>
+      <CodeTotalsCard totals={result.byCode} totalMinutes={result.totalMinutes} />
       <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full border-collapse text-[13px]">
@@ -454,7 +457,7 @@ export function HistoricoPage({
           </div>
         )}
       </Card>
-
+      </>
       )}
 
       <EditEntryModal entry={editing} onClose={() => setEditing(null)} />

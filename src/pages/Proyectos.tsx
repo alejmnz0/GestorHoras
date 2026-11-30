@@ -2,7 +2,7 @@
  * Gestión de proyectos: alta, edición, activación/desactivación, búsqueda y borrado
  * (solo de proyectos sin imputaciones).
  */
-import { FolderKanban, Pencil, Plus, Power, PowerOff, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, FolderKanban, Pencil, Plus, Power, PowerOff, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PROJECT_CODE_MAX_LENGTH, PROJECT_KINDS, PROJECT_NAME_MAX_LENGTH, isAbsenceKind } from '../../shared/rules';
 import type { Project, ProjectKind } from '../../shared/types';
@@ -276,7 +276,25 @@ function ProjectModal({
   const [kind, setKind] = useState<ProjectKind>('normal');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [sameCode, setSameCode] = useState<Project[]>([]);
   const isNew = !!project && 'newKind' in project;
+  const editingId = project && 'id' in project ? project.id : null;
+
+  // Aviso (no bloqueante) si el código ya lo usa otro proyecto.
+  useEffect(() => {
+    if (!project || !code.trim()) return setSameCode([]);
+    let alive = true;
+    const t = setTimeout(() => {
+      api.projects
+        .withCode(code, editingId)
+        .then((list) => alive && setSameCode(list))
+        .catch(() => alive && setSameCode([]));
+    }, 150);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [code, editingId, !!project]);
   const locked = !!project && !isNew && (project as Project).entryCount > 0;
 
   useEffect(() => {
@@ -327,7 +345,7 @@ function ProjectModal({
         <>
           <Button onClick={onClose}>Cancelar</Button>
           <Button variant="primary" loading={saving} onClick={() => save()}>
-            {isNew ? 'Crear proyecto' : 'Guardar'}
+            {isNew ? (sameCode.length ? 'Crear igualmente' : 'Crear proyecto') : 'Guardar'}
           </Button>
         </>
       }
@@ -342,6 +360,20 @@ function ProjectModal({
             onChange={(e) => setCode(e.target.value)}
             placeholder="p. ej. PRJ-2026-014"
           />
+          {sameCode.length > 0 && (
+            <span
+              role="status"
+              className="mt-1.5 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700"
+            >
+              <AlertTriangle className="mt-px size-3.5 shrink-0" />
+              <span>
+                Ya existe {sameCode.length === 1 ? 'un proyecto' : `${sameCode.length} proyectos`} con el código{' '}
+                <b className="font-mono">{code.trim()}</b>: {sameCode.map((p) => `«${p.name}»`).join(', ')}. Puedes
+                {isNew ? ' crearlo' : ' guardarlo'} igualmente: en el histórico las horas se sumarán por código, con el
+                desglose por nombre de proyecto.
+              </span>
+            </span>
+          )}
         </Field>
         <Field label="Nombre" required hint="Es lo que verás al imputar">
           <input

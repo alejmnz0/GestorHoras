@@ -38,6 +38,10 @@ Aplicación de escritorio para **Windows y Linux**, **ligera, privada y 100 % lo
 
 <img src="docs/screenshots/imputar.png" alt="Pantalla de imputación de horas" width="100%" />
 
+## 🆕 Novedad v1.5: proyectos con el mismo código
+
+En algunas empresas varios proyectos comparten código. Ahora puedes crearlos: al escribir un código que ya existe, la app te **avisa** («Ya existe un proyecto con el código…») y te deja **crearlo igualmente**. En **Histórico** aparece el panel **# Horas por código**, con la **suma de cada código** y, si lo usan varios proyectos, el **desglose por nombre** (horas y % de cada uno). La exportación a Excel incluye una hoja **«Por código»** con ese resumen. Lo único que no se permite es repetir a la vez código **y** nombre, porque esos dos proyectos no se podrían distinguir.
+
 ## 🆕 Novedades v1.4
 
 <table>
@@ -358,9 +362,10 @@ En **Configuración → Apariencia** eliges **Claro**, **Oscuro** o **Sistema** 
 <br />
 
 - Columnas: Fecha · Usuario · Proyecto · Código · Tipo · Horas · Descripción.
+- **Horas por código**: total de cada código de proyecto sobre lo filtrado, con desglose por nombre cuando varios proyectos comparten código. Se puede plegar.
 - Para ordenar, pulsa la cabecera de Fecha, Usuario, Proyecto u Horas.
 - Filtros por texto, usuario, proyecto, tipo y rango de fechas, con el **total** siempre visible.
-- **Excel (.xlsx)** sale con fechas y horas numéricas, autofiltro y fila de total. **CSV** usa `;` y coma decimal, y se abre directo en Excel en español.
+- **Excel (.xlsx)** sale con fechas y horas numéricas, autofiltro, fila de total y una hoja «Por código». **CSV** usa `;` y coma decimal, y se abre directo en Excel en español.
 - Paginación de 50 filas para ir fluido con miles de registros.
 
 </details>
