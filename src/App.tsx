@@ -139,7 +139,7 @@ export function App() {
           <div className="flex items-center gap-2.5 px-5 pt-5 pb-6">
             <img src="./icon.png" alt="" className="size-8 rounded-lg" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm leading-tight font-semibold text-slate-900">Gestor de Horas</p>
+              <p className="text-sm leading-tight font-semibold text-slate-900">AnyTime</p>
               <p className="truncate text-xs text-slate-400">Registro de horas</p>
             </div>
             <button
@@ -257,7 +257,7 @@ function UserDialog({
   return (
     <Modal
       open={!!mode}
-      title={first ? 'Bienvenido a Gestor de Horas' : 'Nuevo usuario'}
+      title={first ? 'Bienvenido a AnyTime' : 'Nuevo usuario'}
       onClose={first ? () => undefined : onClose}
       width="max-w-md"
       footer={

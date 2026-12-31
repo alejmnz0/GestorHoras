@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-// E2E_EXECUTABLE permite probar la aplicación ya instalada (p. ej. "/opt/Gestor de Horas/gestor-horas").
+// E2E_EXECUTABLE permite probar la aplicación ya instalada (p. ej. "/opt/AnyTime/gestor-horas").
 const packagedExe = process.env.E2E_EXECUTABLE || null;
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'gestor-e2e-'));
 // Configuración XDG aislada (el inicio automático de Linux escribe en ~/.config/autostart).
@@ -72,10 +72,10 @@ const floatingPage = async (app) => {
 };
 
 let { app, main } = await launch();
-console.log('E2E Gestor de Horas –', packagedExe ? `app instalada: ${packagedExe}` : 'código fuente', '– datos en', userData);
+console.log('E2E AnyTime –', packagedExe ? `app instalada: ${packagedExe}` : 'código fuente', '– datos en', userData);
 
 await step('Primer uso: pide el nombre y lo recuerda', async () => {
-  await main.getByText('Bienvenido a Gestor de Horas').waitFor();
+  await main.getByText('Bienvenido a AnyTime').waitFor();
   await main.screenshot({ path: path.join(shots, '01-primer-uso.png') });
   await main.getByPlaceholder('Nombre y apellidos').fill('Alejandro Jiménez');
   await main.getByRole('button', { name: 'Empezar' }).click();
@@ -100,8 +100,16 @@ await step('Gestión de proyectos: crear, código duplicado, desactivar', async 
   await main.getByPlaceholder('p. ej. Portal de clientes').fill('Duplicado');
   // Código repetido: avisa pero deja crearlo (aquí se cancela; se crea en el paso de «Horas por código»).
   await main.getByText('Ya existe un proyecto con el código').waitFor();
-  await main.getByRole('button', { name: 'Crear igualmente' }).waitFor();
-  await main.getByRole('button', { name: 'Cancelar' }).click();
+  await main.getByRole('button', { name: 'Crear proyecto' }).click();
+  const dupDlg = main.getByRole('dialog', { name: 'Código ya existente' });
+  await dupDlg.waitFor();
+  await main.waitForTimeout(250);
+  await main.screenshot({ path: path.join(shots, '19-codigo-repetido.png') });
+  // Escape solo cierra la confirmación: el formulario sigue abierto y no se ha creado nada.
+  await main.keyboard.press('Escape');
+  await dupDlg.waitFor({ state: 'detached' });
+  await main.getByRole('dialog', { name: 'Nuevo proyecto' }).getByRole('button', { name: 'Cancelar' }).click();
+  assert.equal((await main.evaluate(() => window.api.projects.list({ includeInactive: true }))).length, 3);
   const row = main.getByRole('row', { name: /Proyecto antiguo/ });
   await row.getByRole('button', { name: 'Desactivar' }).click();
   await row.getByText('Inactivo').waitFor();
@@ -310,7 +318,7 @@ await step('Persistencia tras cerrar y volver a abrir la aplicación', async () 
   await new Promise((r) => setTimeout(r, 800));
   ({ app, main } = await launch());
   await main.getByText('Alejandro Jiménez').first().waitFor();
-  const count = await main.locator('text=Bienvenido a Gestor de Horas').count();
+  const count = await main.locator('text=Bienvenido a AnyTime').count();
   assert.equal(count, 0, 'no debe volver a pedir el nombre');
   const h = await main.evaluate(() => window.api.entries.history({}));
   assert.equal(h.rows.length, 2);
@@ -534,7 +542,8 @@ await step('Código repetido: se crea con aviso y el histórico suma por código
   await main.getByPlaceholder('p. ej. PRJ-2026-014').fill('AYS-001');
   await main.getByPlaceholder('p. ej. Portal de clientes').fill('Portal de proveedores');
   await main.getByText('Ya existe un proyecto con el código').waitFor();
-  await main.getByRole('button', { name: 'Crear igualmente' }).click();
+  await main.getByRole('button', { name: 'Crear proyecto' }).click();
+  await main.getByRole('button', { name: 'Aceptar y crear' }).click();
   await main.getByRole('cell', { name: 'Portal de proveedores', exact: true }).waitFor();
   const { uid, proj } = await main.evaluate(async () => {
     const s = await window.api.settings.get();
@@ -559,6 +568,29 @@ await step('Código repetido: se crea con aviso y el histórico suma por código
   assert.equal(ays.projects.length, 2);
   assert.equal(ays.minutes, ays.projects.reduce((s, p) => s + p.minutes, 0));
   await main.screenshot({ path: path.join(shots, '18-horas-por-codigo.png') });
+});
+
+await step('Día no laborable desde «Imputar horas»: marcar y desmarcar', async () => {
+  await main.getByRole('button', { name: 'Imputar horas', exact: true }).click();
+  const dateInput = main.locator('input[type="date"]').first();
+  const day = () =>
+    main.evaluate(() => window.api.settings.get().then((s) => window.api.entries.day(s.currentUserId, '2027-03-19')));
+  await dateInput.fill('2027-03-19'); // viernes
+  await main.getByRole('button', { name: 'Día no laborable' }).click();
+  await main.getByText('Día marcado como no laborable').waitFor();
+  await main.getByText('Sin jornada').waitFor();
+  let d = await day();
+  assert.equal(d.summary.dayOff, true);
+  assert.equal(d.summary.workday, false);
+  await main.waitForTimeout(300);
+  await main.screenshot({ path: path.join(shots, '20-dia-no-laborable.png') });
+  await main.getByRole('button', { name: 'Marcar como laborable' }).click();
+  await main.getByText('Sin jornada').waitFor({ state: 'detached' });
+  d = await day();
+  assert.equal(d.summary.workday, true);
+  // En sábado no hay nada que marcar.
+  await dateInput.fill('2027-03-20');
+  assert.equal(await main.getByRole('button', { name: 'Día no laborable' }).isDisabled(), true);
 });
 
 await step('Modo noche y color de acento', async () => {

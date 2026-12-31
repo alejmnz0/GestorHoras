@@ -101,7 +101,9 @@ function FloatingClock() {
   const pct = summary ? Math.min(100, summary.percent) : 0;
   const complete = !!summary?.complete;
   const color = alerting ? '#f97316' : complete ? '#16a34a' : 'var(--color-brand-600)';
-  const tooltip = summary
+  const tooltip = summary?.dayOff
+    ? `Hoy no es laborable · ${formatHours(summary.imputedMinutes)} h imputadas\nClic: imputar horas · Arrastrar: mover · Clic derecho: opciones`
+    : summary
     ? `Hoy: ${formatHours(summary.imputedMinutes)} h de ${formatHours(summary.maxMinutes)} h · pendientes ${formatHours(summary.pendingMinutes)} h\nClic: imputar horas · Arrastrar: mover · Clic derecho: opciones`
     : 'Clic para imputar horas';
 

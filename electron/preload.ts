@@ -62,6 +62,7 @@ const api: Api = {
   settings: {
     get: () => call('settings:get'),
     update: (patch) => call('settings:update', patch),
+    setDayOff: (date, off) => call('settings:setDayOff', date, off),
     reset: () => call('settings:reset'),
   },
   reminders: {

@@ -302,3 +302,56 @@ describe('Migración', () => {
     s2.close();
   });
 });
+
+describe('Días marcados como no laborables', () => {
+  beforeEach(() => {
+    repo.updateSettings({ schedules: [NORMAL, SUMMER], activeScheduleId: 'normal' });
+  });
+
+  it('deja de esperar jornada ese día y vuelve al horario al desmarcarlo', () => {
+    repo.setDayOff(MON, true);
+    expect(repo.daySummary(userId, MON)).toMatchObject({ dayOff: true, workday: false });
+    expect(expectedMinutesFor(MON, repo.getSettings())).toBe(0);
+    expect(repo.daySummary(userId, FRI)).toMatchObject({ dayOff: false, workday: true });
+    repo.setDayOff(MON, false);
+    expect(repo.daySummary(userId, MON)).toMatchObject({ dayOff: false, workday: true, maxMinutes: 495 });
+  });
+
+  it('conserva las imputaciones y permite seguir imputando', () => {
+    repo.createEntry({ userId, projectId: p1, date: MON, minutes: 60, workType: 'desarrollo' });
+    repo.setDayOff(MON, true);
+    repo.createEntry({ userId, projectId: p2, date: MON, minutes: 60, workType: 'desarrollo' });
+    expect(repo.day(userId, MON).entries).toHaveLength(2);
+  });
+
+  it('no cuenta en estadísticas, ausencias ni rutinas automáticas', () => {
+    const week = { userId, dateFrom: MON, dateTo: FRI };
+    expect(repo.stats(week, FRI).workingDays).toBe(5);
+    repo.setDayOff(MON, true);
+    const st = repo.stats(week, FRI);
+    expect(st.workingDays).toBe(4);
+    expect(st.expectedMinutes).toBe(495 * 3 + 420);
+    expect(st.incompleteDays.map((d) => d.date)).not.toContain(MON);
+
+    repo.createRoutine({
+      userId,
+      name: 'Auto',
+      autoApply: true,
+      items: [{ projectId: p1, minutes: 60, workType: 'mantenimiento', description: '' }],
+    });
+    expect(repo.autoApplyRoutines(userId, MON)).toEqual([]);
+
+    repo.createProject({ code: 'VAC', name: 'Vacaciones', kind: 'vacation' });
+    const abs = repo.registerAbsence({ userId, kind: 'vacation', dateFrom: MON, dateTo: FRI, minutesPerDay: null });
+    expect(abs.dates).toHaveLength(4);
+    expect(abs.dates).not.toContain(MON);
+  });
+
+  it('valida la fecha, no duplica y sobrevive a restaurar la configuración', () => {
+    expect(() => repo.setDayOff('2026-13-01', true)).toThrow(/fecha/);
+    expect(() => repo.setDayOff(SAT, true)).toThrow(/ya es no laborable/);
+    repo.setDayOff(MON, true);
+    expect(() => repo.setDayOff(MON, true)).toThrow(/ya es no laborable/);
+    expect(repo.resetSettings().nonWorkingDays).toEqual([MON]);
+  });
+});

@@ -2,9 +2,9 @@
  * Pantalla principal: imputación rápida de horas y estado del día seleccionado.
  * Incluye duplicar tareas, repetir la última, y registrar vacaciones o baja.
  */
-import { ClipboardList, Copy, MonitorDown, Palmtree, Pencil, Repeat2, Trash2 } from 'lucide-react';
+import { CalendarCheck2, CalendarOff, ClipboardList, Copy, MonitorDown, Palmtree, Pencil, Repeat2, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PROJECT_KINDS, dayLimitFor, formatDateLong, isAbsenceKind, formatHours, todayIso, workTypeLabel } from '../../shared/rules';
+import { PROJECT_KINDS, dayLimitFor, formatDateLong, isDayOff, isWorkdayFor, isAbsenceKind, formatHours, todayIso, workTypeLabel } from '../../shared/rules';
 import type { DayData, Project, TimeEntry } from '../../shared/types';
 import { AbsenceModal } from '../components/AbsenceModal';
 import { DaySummaryCard } from '../components/DaySummaryCard';
@@ -55,6 +55,7 @@ export function ImputarPage({
   const [deleting, setDeleting] = useState(false);
   const [absenceOpen, setAbsenceOpen] = useState(false);
   const [copiedFrom, setCopiedFrom] = useState<TimeEntry | null>(null);
+  const [savingDayOff, setSavingDayOff] = useState(false);
   const editingRef = useRef<TimeEntry | null>(null);
   editingRef.current = editingEntry;
   const projectsRef = useRef<Project[]>([]);
@@ -204,6 +205,28 @@ export function ImputarPage({
     setValues((v) => emptyValues(v.userId, v.date));
   }
 
+  const dayOff = isDayOff(values.date, settings);
+  const canToggleDayOff = dayOff || isWorkdayFor(values.date, settings);
+
+  async function toggleDayOff() {
+    setSavingDayOff(true);
+    try {
+      await api.settings.setDayOff(values.date, !dayOff);
+      const count = day?.entries.length ?? 0;
+      if (dayOff) toast.success('Día laborable de nuevo', formatDateLong(values.date));
+      else {
+        toast.success(
+          'Día marcado como no laborable',
+          count ? `Se conservan las ${count} imputación(es) que ya tenía.` : formatDateLong(values.date),
+        );
+      }
+    } catch (e) {
+      toast.error('No se pudo cambiar el día', errorMessage(e));
+    } finally {
+      setSavingDayOff(false);
+    }
+  }
+
   async function remove() {
     if (!toDelete) return;
     setDeleting(true);
@@ -226,6 +249,22 @@ export function ImputarPage({
         subtitle={formatDateLong(values.date)}
         actions={
           <>
+            <Button
+              icon={dayOff ? <CalendarCheck2 className="size-4" /> : <CalendarOff className="size-4" />}
+              loading={savingDayOff}
+              disabled={!canToggleDayOff}
+              aria-pressed={dayOff}
+              onClick={toggleDayOff}
+              title={
+                dayOff
+                  ? 'Vuelve a contar este día según tu horario'
+                  : canToggleDayOff
+                    ? 'Festivo, puente…: el día no cuenta como pendiente ni lanza recordatorios'
+                    : 'Este día ya es no laborable según tu horario'
+              }
+            >
+              {dayOff ? 'Marcar como laborable' : 'Día no laborable'}
+            </Button>
             <Button icon={<Palmtree className="size-4" />} onClick={() => setAbsenceOpen(true)}>
               Registrar ausencia
             </Button>

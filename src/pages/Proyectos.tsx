@@ -277,6 +277,7 @@ function ProjectModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [sameCode, setSameCode] = useState<Project[]>([]);
+  const [confirming, setConfirming] = useState(false);
   const isNew = !!project && 'newKind' in project;
   const editingId = project && 'id' in project ? project.id : null;
 
@@ -298,6 +299,7 @@ function ProjectModal({
   const locked = !!project && !isNew && (project as Project).entryCount > 0;
 
   useEffect(() => {
+    setConfirming(false);
     if (!project) return;
     setError(null);
     if ('newKind' in project) {
@@ -320,16 +322,28 @@ function ProjectModal({
     }
   }, [project]);
 
-  async function save(e?: React.FormEvent) {
-    e?.preventDefault();
+  // Al crear, o al cambiar el código de un proyecto, uno ya usado hay que aceptarlo expresamente.
+  const codeChanged =
+    isNew || (!!project && 'id' in project && project.code.trim().toLowerCase() !== code.trim().toLowerCase());
+
+  async function save(accepted = false) {
     setSaving(true);
     setError(null);
     try {
+      if (!accepted && codeChanged && name.trim()) {
+        // Se consulta de nuevo: el aviso en vivo puede ir unas décimas por detrás de lo escrito.
+        const list = await api.projects.withCode(code, editingId);
+        setSameCode(list);
+        // Si además coincide el nombre no hay nada que aceptar: el guardado lo rechaza y explica por qué.
+        const identical = list.some((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+        if (list.length && !identical) return setConfirming(true);
+      }
       if (isNew) await api.projects.create({ code, name, active, kind });
       else if (project && 'id' in project) await api.projects.update(project.id, { code, name, active, kind });
       toast.success(isNew ? 'Proyecto creado' : 'Proyecto actualizado', name.trim());
       onClose();
     } catch (err) {
+      setConfirming(false);
       setError(errorMessage(err));
     } finally {
       setSaving(false);
@@ -337,20 +351,26 @@ function ProjectModal({
   }
 
   return (
+    <>
     <Modal
       open={!!project}
       title={isNew ? 'Nuevo proyecto' : 'Editar proyecto'}
-      onClose={onClose}
+      onClose={() => !confirming && onClose()}
       footer={
         <>
           <Button onClick={onClose}>Cancelar</Button>
           <Button variant="primary" loading={saving} onClick={() => save()}>
-            {isNew ? (sameCode.length ? 'Crear igualmente' : 'Crear proyecto') : 'Guardar'}
+            {isNew ? 'Crear proyecto' : 'Guardar'}
           </Button>
         </>
       }
     >
-      <form onSubmit={save} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+        className="space-y-4">
         <Field label="Código" required hint={`${code.length}/${PROJECT_CODE_MAX_LENGTH}`}>
           <input
             autoFocus
@@ -368,9 +388,8 @@ function ProjectModal({
               <AlertTriangle className="mt-px size-3.5 shrink-0" />
               <span>
                 Ya existe {sameCode.length === 1 ? 'un proyecto' : `${sameCode.length} proyectos`} con el código{' '}
-                <b className="font-mono">{code.trim()}</b>: {sameCode.map((p) => `«${p.name}»`).join(', ')}. Puedes
-                {isNew ? ' crearlo' : ' guardarlo'} igualmente: en el histórico las horas se sumarán por código, con el
-                desglose por nombre de proyecto.
+                <b className="font-mono">{code.trim()}</b>: {sameCode.map((p) => `«${p.name}»`).join(', ')}.
+                {codeChanged && ' Puedes repetirlo: te pediremos que lo aceptes al guardar.'}
               </span>
             </span>
           )}
@@ -429,5 +448,22 @@ function ProjectModal({
         <button type="submit" hidden />
       </form>
     </Modal>
+    <ConfirmDialog
+      open={!!project && confirming}
+      title="Código ya existente"
+      confirmLabel={isNew ? 'Aceptar y crear' : 'Aceptar y guardar'}
+      loading={saving}
+      message={
+        <>
+          El código <b className="font-mono">{code.trim()}</b> ya lo {sameCode.length === 1 ? 'usa' : 'usan'}{' '}
+          <b>{sameCode.map((p) => `«${p.name}»`).join(', ')}</b>. ¿Quieres usarlo también para <b>«{name.trim()}»</b>?
+          <br />
+          En el histórico las horas se sumarán por código, con el desglose por nombre.
+        </>
+      }
+      onCancel={() => setConfirming(false)}
+      onConfirm={() => void save(true)}
+    />
+    </>
   );
 }

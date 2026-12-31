@@ -77,6 +77,8 @@ export interface Api {
   settings: {
     get(): Promise<Settings>;
     update(patch: Partial<Settings>): Promise<Settings>;
+    /** Marca o desmarca una fecha como no laborable (festivo, puente…). */
+    setDayOff(date: string, off: boolean): Promise<Settings>;
     reset(): Promise<Settings>;
   };
   reminders: {

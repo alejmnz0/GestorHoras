@@ -192,6 +192,8 @@ export interface DaySummary {
   /** Porcentaje 0-100 con dos decimales */
   percent: number;
   complete: boolean;
+  /** Marcado a mano como no laborable (festivo, puente…). */
+  dayOff: boolean;
   /** Día laborable según la configuración (L-V por defecto). */
   workday: boolean;
   /** Minutos imputados a vacaciones / baja ese día. */
@@ -244,6 +246,8 @@ export interface Settings {
   schedules: WorkSchedule[];
   /** Horario principal: se aplica cuando ningún horario de temporada cubre la fecha. */
   activeScheduleId: string | null;
+  /** Fechas (YYYY-MM-DD) marcadas a mano como no laborables: festivos, puentes… Mandan sobre el horario. */
+  nonWorkingDays: string[];
 }
 
 export interface AbsenceInput {

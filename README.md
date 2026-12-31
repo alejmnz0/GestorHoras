@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="build/icon.png" alt="Gestor de Horas" width="110" />
+<img src="build/icon.png" alt="AnyTime" width="110" />
 
-# Gestor de Horas
+# AnyTime
 
 ### Imputa tus horas en segundos. Un pequeño reloj te recuerda el resto.
 
@@ -18,7 +18,7 @@ Aplicación de escritorio para **Windows y Linux**, **ligera, privada y 100 % lo
 <br />
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-79%20unit%20%2B%2021%20E2E-22C55E?style=for-the-badge&logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-109%20unit%20%2B%2024%20E2E-22C55E?style=for-the-badge&logo=vitest&logoColor=white)
 ![Offline](https://img.shields.io/badge/Internet-no%20necesario-64748B?style=for-the-badge)
 
 <br />
@@ -38,9 +38,15 @@ Aplicación de escritorio para **Windows y Linux**, **ligera, privada y 100 % lo
 
 <img src="docs/screenshots/imputar.png" alt="Pantalla de imputación de horas" width="100%" />
 
+## 🆕 Novedades v1.6
+
+- **Nuevo nombre: AnyTime** (antes «Gestor de Horas»). Se instala encima de la versión anterior y **conserva tus datos**, que siguen en la misma carpeta de siempre.
+- **📅 Día no laborable** en **Imputar horas**: marca un festivo o un puente con un clic. Ese día deja de tener jornada: no cuenta como pendiente en las estadísticas, no lanza recordatorios, no se imputan rutinas automáticas y las vacaciones se lo saltan. Lo que ya estuviera imputado se conserva, y se puede deshacer con **Marcar como laborable**. Igual que los horarios, vale para todos los usuarios de la app.
+- **Código repetido**: además del aviso al escribirlo, al guardar tienes que **aceptarlo** expresamente.
+
 ## 🆕 Novedad v1.5: proyectos con el mismo código
 
-En algunas empresas varios proyectos comparten código. Ahora puedes crearlos: al escribir un código que ya existe, la app te **avisa** («Ya existe un proyecto con el código…») y te deja **crearlo igualmente**. En **Histórico** aparece el panel **# Horas por código**, con la **suma de cada código** y, si lo usan varios proyectos, el **desglose por nombre** (horas y % de cada uno). La exportación a Excel incluye una hoja **«Por código»** con ese resumen. Lo único que no se permite es repetir a la vez código **y** nombre, porque esos dos proyectos no se podrían distinguir.
+En algunas empresas varios proyectos comparten código. Ahora puedes crearlos: al escribir un código que ya existe, la app te **avisa** («Ya existe un proyecto con el código…») y te deja **crearlo si lo aceptas**. En **Histórico** aparece el panel **# Horas por código**, con la **suma de cada código** y, si lo usan varios proyectos, el **desglose por nombre** (horas y % de cada uno). La exportación a Excel incluye una hoja **«Por código»** con ese resumen. Lo único que no se permite es repetir a la vez código **y** nombre, porque esos dos proyectos no se podrían distinguir.
 
 ## 🆕 Novedades v1.4
 
@@ -221,13 +227,13 @@ Sin servidores, cuentas, nube ni telemetría. Todo se guarda en tu PC, con **cop
 
 | Sistema | Fichero | Cómo se genera |
 |---|---|---|
-| 🪟 Windows 10/11 | `GestorHoras-Setup-x.y.z.exe` | `npm run dist` |
-| 🐧 Ubuntu / Debian / Mint / Pop!_OS | `GestorHoras-x.y.z-amd64.deb` | `npm run dist:linux` |
-| 🐧 Cualquier distribución (Fedora, Arch, openSUSE…) | `GestorHoras-x.y.z-x86_64.AppImage` | `npm run dist:linux` |
+| 🪟 Windows 10/11 | `AnyTime-Setup-x.y.z.exe` | `npm run dist` |
+| 🐧 Ubuntu / Debian / Mint / Pop!_OS | `AnyTime-x.y.z-amd64.deb` | `npm run dist:linux` |
+| 🐧 Cualquier distribución (Fedora, Arch, openSUSE…) | `AnyTime-x.y.z-x86_64.AppImage` | `npm run dist:linux` |
 
 ### 🪟 Windows
 
-1. Descarga **`GestorHoras-Setup-x.y.z.exe`**.
+1. Descarga **`AnyTime-Setup-x.y.z.exe`**.
 2. Ejecútalo. Si Windows SmartScreen muestra un aviso, pulsa **Más información → Ejecutar de todas formas** (el instalador no está firmado con un certificado de empresa).
 3. Elige la carpeta de instalación. No hacen falta permisos de administrador.
 4. Se crean accesos directos en el **escritorio** y en el **menú Inicio**. ¡Listo! 🎉
@@ -243,16 +249,16 @@ Sin servidores, cuentas, nube ni telemetría. Todo se guarda en tu PC, con **cop
 **Ubuntu, Debian y derivadas (recomendado):**
 
 ```bash
-sudo apt install ./GestorHoras-x.y.z-amd64.deb
+sudo apt install ./AnyTime-x.y.z-amd64.deb
 ```
 
-Aparece en el menú de aplicaciones como **Gestor de Horas** y se actualiza instalando el `.deb` nuevo encima.
+Aparece en el menú de aplicaciones como **AnyTime** y se actualiza instalando el `.deb` nuevo encima.
 
 **Cualquier distribución (AppImage, sin instalar nada):**
 
 ```bash
-chmod +x GestorHoras-x.y.z-x86_64.AppImage
-./GestorHoras-x.y.z-x86_64.AppImage
+chmod +x AnyTime-x.y.z-x86_64.AppImage
+./AnyTime-x.y.z-x86_64.AppImage
 ```
 
 <details>
@@ -425,7 +431,7 @@ npm run dist:all    # 📦 todo a la vez
 <summary><b>🧪 Pruebas end-to-end</b></summary>
 <br />
 
-`tests/e2e/run.mjs` arranca la **aplicación Electron real** y recorre 21 escenarios: primer uso, proyectos, imputación, límites, edición, histórico, configuración, reloj flotante, **recordatorio real por temporizador con la ventana oculta**, arrastre, restauración, bandeja, persistencia tras reiniciar, proyectos especiales, vacaciones por periodo, duplicar y repetir tareas, estadísticas, **tareas comunes con reparto** (comprobando que el total cuadra) y modo noche.
+`tests/e2e/run.mjs` arranca la **aplicación Electron real** y recorre 24 escenarios: primer uso, proyectos, imputación, límites, edición, histórico, configuración, reloj flotante, **recordatorio real por temporizador con la ventana oculta**, arrastre, restauración, bandeja, persistencia tras reiniciar, proyectos especiales, vacaciones por periodo, duplicar y repetir tareas, estadísticas, **tareas comunes con reparto** (comprobando que el total cuadra) y modo noche.
 
 ```bash
 npm run build
@@ -433,8 +439,8 @@ node tests/e2e/run.mjs                    # Windows / macOS
 xvfb-run -a sh tests/e2e/xvfb-run.sh      # Linux sin pantalla
 
 # Contra la app ya instalada o empaquetada (no el código fuente):
-E2E_EXECUTABLE="/opt/Gestor de Horas/gestor-horas" xvfb-run -a sh tests/e2e/xvfb-run.sh
-APPIMAGE_EXTRACT_AND_RUN=1 E2E_EXECUTABLE="$PWD/release/GestorHoras-x.y.z-x86_64.AppImage" xvfb-run -a sh tests/e2e/xvfb-run.sh
+E2E_EXECUTABLE="/opt/AnyTime/gestor-horas" xvfb-run -a sh tests/e2e/xvfb-run.sh
+APPIMAGE_EXTRACT_AND_RUN=1 E2E_EXECUTABLE="$PWD/release/AnyTime-x.y.z-x86_64.AppImage" xvfb-run -a sh tests/e2e/xvfb-run.sh
 ```
 
 En Linux, con `xdotool` instalado, se añaden dos escenarios más:

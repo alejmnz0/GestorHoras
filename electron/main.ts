@@ -47,8 +47,10 @@ import type { PauseOption } from '../shared/api';
 // Rutas y arranque
 // ---------------------------------------------------------------------------
 
-// Permite aislar los datos en pruebas automáticas. En uso normal: %APPDATA%/Gestor de Horas
-if (process.env.GESTOR_USER_DATA) app.setPath('userData', process.env.GESTOR_USER_DATA);
+// La app se llamaba «Gestor de Horas» hasta la v1.5. La carpeta de datos conserva ese nombre a
+// propósito: si siguiera al nombre de la app, al actualizar aparecería vacía.
+// GESTOR_USER_DATA permite aislar los datos en pruebas automáticas.
+app.setPath('userData', process.env.GESTOR_USER_DATA || path.join(app.getPath('appData'), 'Gestor de Horas'));
 // Interfaz en español (formato de fecha DD/MM/AAAA en los selectores) sea cual sea el idioma del sistema.
 app.commandLine.appendSwitch('lang', 'es-ES');
 
@@ -99,7 +101,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => restoreMain());
   app.whenReady().then(init).catch((e) => {
     log.error('Error fatal al iniciar', e);
-    dialog.showErrorBox('Gestor de Horas', `No se pudo iniciar la aplicación:\n\n${(e as Error).message}\n\nLog: ${logPath}`);
+    dialog.showErrorBox('AnyTime', `No se pudo iniciar la aplicación:\n\n${(e as Error).message}\n\nLog: ${logPath}`);
     app.exit(1);
   });
 }
@@ -227,7 +229,7 @@ function createMainWindow() {
     minWidth: 960,
     minHeight: 640,
     show: false,
-    title: 'Gestor de Horas',
+    title: 'AnyTime',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b1120' : '#f6f7f9',
     icon: path.join(ASSETS, 'icon.png'),
     webPreferences: secureWebPreferences(),
@@ -309,7 +311,7 @@ function createFloatingWindow() {
     alwaysOnTop: true,
     focusable: false, // no roba el foco a la aplicación en la que se trabaja
     hasShadow: false,
-    title: 'Gestor de Horas – reloj',
+    title: 'AnyTime – reloj',
     backgroundColor: '#00000000',
     webPreferences: secureWebPreferences(),
   });
@@ -426,7 +428,7 @@ function reminderMenuItems(): MenuItemConstructorOptions[] {
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(ASSETS, process.platform === 'win32' ? 'tray.ico' : 'tray.png'));
   tray = new Tray(icon);
-  tray.setToolTip('Gestor de Horas');
+  tray.setToolTip('AnyTime');
   tray.on('click', () => restoreMain());
   tray.on('double-click', () => restoreMain());
   refreshTrayMenu();
@@ -436,7 +438,7 @@ function refreshTrayMenu() {
   if (!tray) return;
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Abrir Gestor de Horas', click: () => restoreMain() },
+      { label: 'Abrir AnyTime', click: () => restoreMain() },
       { label: 'Minimizar a reloj flotante', click: () => toFloating() },
       { type: 'separator' },
       ...reminderMenuItems(),
@@ -460,7 +462,7 @@ function showFloatingContextMenu() {
     ...reminderMenuItems(),
     { type: 'separator' },
     {
-      label: 'Salir de Gestor de Horas',
+      label: 'Salir de AnyTime',
       click: () => {
         quitting = true;
         app.quit();
@@ -508,7 +510,7 @@ function applyLinuxAutoStart(enabled: boolean) {
     [
       '[Desktop Entry]',
       'Type=Application',
-      'Name=Gestor de Horas',
+      'Name=AnyTime',
       'Comment=Registro e imputación de horas de trabajo',
       `Exec=${quoted} --hidden`,
       'Icon=gestor-horas',
@@ -538,7 +540,8 @@ function afterSettingsChanged(before: Settings, after: Settings) {
     before.maxDailyMinutes !== after.maxDailyMinutes ||
     before.currentUserId !== after.currentUserId ||
     before.activeScheduleId !== after.activeScheduleId ||
-    JSON.stringify(before.schedules) !== JSON.stringify(after.schedules)
+    JSON.stringify(before.schedules) !== JSON.stringify(after.schedules) ||
+    JSON.stringify(before.nonWorkingDays) !== JSON.stringify(after.nonWorkingDays)
   ) {
     broadcast('data:changed');
   }
@@ -668,6 +671,12 @@ function registerIpc() {
   // Configuración
   handle('settings:get', () => repo.getSettings());
   handle('settings:update', (patch: Partial<Settings>) => updateSettings(patch));
+  handle('settings:setDayOff', (date: string, off: boolean) => {
+    const before = repo.getSettings();
+    const after = repo.setDayOff(date, !!off);
+    afterSettingsChanged(before, after);
+    return after;
+  });
   handle('settings:reset', () => {
     const before = repo.getSettings();
     const after = repo.resetSettings();
@@ -740,7 +749,7 @@ function registerIpc() {
   handle('backup:export', async () => {
     const opts = {
       title: 'Exportar copia de seguridad',
-      defaultPath: path.join(app.getPath('documents'), `gestor-horas-copia-${todayIso()}.sqlite`),
+      defaultPath: path.join(app.getPath('documents'), `anytime-copia-${todayIso()}.sqlite`),
       filters: [{ name: 'Copia de seguridad', extensions: ['sqlite'] }],
     };
     const parent = parentWindow();

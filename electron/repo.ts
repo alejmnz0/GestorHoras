@@ -17,6 +17,7 @@ import {
   activeSchedule,
   dayLimitFor,
   expectedMinutesFor,
+  isDayOff,
   isWorkdayFor,
   legacySchedule,
   projectKindLabel,
@@ -280,6 +281,7 @@ export class Repo {
       [userId, date],
     );
     return {
+      dayOff: isDayOff(date, settings),
       workday: isWorkdayFor(date, settings),
       vacationMinutes: Number(abs?.v ?? 0),
       sickMinutes: Number(abs?.s ?? 0),
@@ -857,7 +859,7 @@ export class Repo {
   }
 
   /** Ajuste interno que la interfaz no puede cambiar directamente (p. ej. la imagen de fondo). */
-  setInternalSetting(key: 'wallpaperImageId', value: string | null): Settings {
+  setInternalSetting<K extends 'wallpaperImageId' | 'nonWorkingDays'>(key: K, value: Settings[K]): Settings {
     this.store.transaction(() =>
       this.store.run(
         `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
@@ -866,6 +868,15 @@ export class Repo {
       ),
     );
     return this.getSettings();
+  }
+
+  /** Marca (o desmarca) una fecha como no laborable. Las imputaciones que ya tenga se conservan. */
+  setDayOff(date: string, off: boolean): Settings {
+    if (!isValidIsoDate(date)) throw new ValidationError('La fecha no es válida.');
+    const settings = this.getSettings();
+    if (off && !isWorkdayFor(date, settings)) throw new ValidationError('Ese día ya es no laborable.');
+    const rest = settings.nonWorkingDays.filter((d) => d !== date);
+    return this.setInternalSetting('nonWorkingDays', off ? [...rest, date].sort() : rest);
   }
 
   // -------------------------------------------------------------------------
@@ -1077,12 +1088,13 @@ export class Repo {
     return out;
   }
 
-  /** Restaura los valores predeterminados manteniendo el usuario actual. */
+  /** Restaura los valores predeterminados manteniendo el usuario actual y los días no laborables marcados. */
   resetSettings(): Settings {
-    const keep = this.getSettings().currentUserId;
+    const { currentUserId: keep, nonWorkingDays } = this.getSettings();
     this.store.transaction(() => {
       this.store.run('DELETE FROM settings');
     });
+    this.setInternalSetting('nonWorkingDays', nonWorkingDays);
     return this.updateSettings({ currentUserId: keep });
   }
 }

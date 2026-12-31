@@ -1,5 +1,5 @@
 appId: com.gestorhoras.app
-productName: Gestor de Horas
+productName: AnyTime
 copyright: Uso interno
 directories:
   output: release
@@ -15,7 +15,7 @@ win:
     - target: nsis
       arch: [x64]
   icon: build/icon.ico
-  artifactName: GestorHoras-Setup-${version}.${ext}
+  artifactName: AnyTime-Setup-${version}.${ext}
 nsis:
   oneClick: false
   perMachine: false
@@ -23,11 +23,11 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: Gestor de Horas
+  shortcutName: AnyTime
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
   installerHeaderIcon: build/icon.ico
-  # Los datos (%APPDATA%/Gestor de Horas) NO se borran al desinstalar ni al actualizar.
+  # Los datos (%APPDATA%/Gestor de Horas, nombre original de la app) NO se borran al desinstalar ni al actualizar.
   deleteAppDataOnUninstall: false
   runAfterFinish: true
   language: "3082"
@@ -45,13 +45,13 @@ linux:
   synopsis: Registro e imputación de horas de trabajo
   description: Herramienta personal y local para registrar e imputar horas de trabajo a proyectos, con reloj flotante y recordatorios.
   maintainer: Alejandro Jiménez <alejmnz0@users.noreply.github.com>
-  artifactName: GestorHoras-${version}-${arch}.${ext}
+  artifactName: AnyTime-${version}-${arch}.${ext}
   desktop:
     entry:
-      Name: Gestor de Horas
+      Name: AnyTime
       Comment: Registro e imputación de horas de trabajo
       Keywords: horas;imputación;tiempo;proyectos;
-      StartupWMClass: Gestor de Horas
+      StartupWMClass: AnyTime
 deb:
   # Bandeja del sistema en GNOME/Ubuntu (AppIndicator); el resto ya lo incluye electron-builder.
   recommends:

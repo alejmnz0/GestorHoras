@@ -347,7 +347,7 @@ export function validateBackupBytes(SQL: SqlJsStatic, bytes: Uint8Array): Databa
     );
     const missing = REQUIRED_TABLES.filter((t) => !tables.has(t));
     if (missing.length) {
-      throw new Error('El fichero no es una copia de seguridad de Gestor de Horas (faltan tablas).');
+      throw new Error('El fichero no es una copia de seguridad de AnyTime (faltan tablas).');
     }
     db.exec('PRAGMA foreign_keys = ON;');
     try {
@@ -362,7 +362,7 @@ export function validateBackupBytes(SQL: SqlJsStatic, bytes: Uint8Array): Databa
     for (const [table, cols] of Object.entries(REQUIRED_COLUMNS)) {
       const have = new Set((db.exec(`PRAGMA table_info(${table})`)[0]?.values ?? []).map((r) => String(r[1])));
       if (cols.some((c) => !have.has(c))) {
-        throw new Error('El fichero no es una copia de seguridad de Gestor de Horas (estructura distinta).');
+        throw new Error('El fichero no es una copia de seguridad de AnyTime (estructura distinta).');
       }
     }
     if ((db.exec('PRAGMA foreign_key_check')[0]?.values ?? []).length) {

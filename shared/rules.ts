@@ -168,7 +168,8 @@ export const LEGACY_SCHEDULE_ID = 'normal';
 export const MAX_SCHEDULES = 8;
 export const SCHEDULE_NAME_MAX_LENGTH = 40;
 
-type ScheduleSettings = Pick<Settings, 'schedules' | 'activeScheduleId' | 'maxDailyMinutes' | 'workDays'>;
+type ScheduleSettings = Pick<Settings, 'schedules' | 'activeScheduleId' | 'maxDailyMinutes' | 'workDays'> &
+  Partial<Pick<Settings, 'nonWorkingDays'>>;
 
 /** Horario equivalente a la configuración clásica (misma jornada en todos los días laborables). */
 export function legacySchedule(maxDailyMinutes: number, workDays: number[]): WorkSchedule {
@@ -242,8 +243,14 @@ export function scheduleFor(date: string, s: ScheduleSettings): WorkSchedule {
   return schedulesOf(s).find((x) => x.id !== main.id && x.period && inPeriod(date, x.period)) ?? main;
 }
 
+/** ¿Se ha marcado a mano esa fecha como no laborable (festivo, puente…)? */
+export function isDayOff(date: string, s: ScheduleSettings): boolean {
+  return s.nonWorkingDays?.includes(date) ?? false;
+}
+
 /** Jornada esperada en una fecha (0 si no es laborable). */
 export function expectedMinutesFor(date: string, s: ScheduleSettings): number {
+  if (isDayOff(date, s)) return 0;
   return scheduleFor(date, s).minutes[weekdayOf(date)] ?? 0;
 }
 
@@ -257,9 +264,8 @@ export function isWorkdayFor(date: string, s: ScheduleSettings): boolean {
  * trabaja un sábado), la jornada más larga de ese horario.
  */
 export function dayLimitFor(date: string, s: ScheduleSettings): number {
-  const sch = scheduleFor(date, s);
-  const m = sch.minutes[weekdayOf(date)] ?? 0;
-  return m > 0 ? m : Math.max(SLOT_MINUTES, ...sch.minutes);
+  const m = expectedMinutesFor(date, s);
+  return m > 0 ? m : Math.max(SLOT_MINUTES, ...scheduleFor(date, s).minutes);
 }
 
 /** Resumen corto de un horario: "L-J 8,25 h · V 7 h". */
@@ -387,6 +393,7 @@ export const DEFAULT_SETTINGS: Settings = {
   workDays: [1, 2, 3, 4, 5],
   schedules: [],
   activeScheduleId: null,
+  nonWorkingDays: [],
 };
 
 /** Error de validación: su mensaje se muestra tal cual al usuario. */

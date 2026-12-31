@@ -364,7 +364,7 @@ export function ConfiguracionPage({ onAddUser }: { onAddUser: () => void }) {
         </Section>
 
         <div className="flex items-center justify-between pb-8">
-          <span className="text-xs text-slate-400">Gestor de Horas v{info?.version ?? ''}</span>
+          <span className="text-xs text-slate-400">AnyTime v{info?.version ?? ''}</span>
           <Button variant="ghost" icon={<RotateCcw className="size-4" />} onClick={() => setConfirmReset(true)}>
             Restaurar valores predeterminados
           </Button>
